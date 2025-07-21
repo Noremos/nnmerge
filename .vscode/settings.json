@@ -1,0 +1,23 @@
+{
+	"files.associations": {
+		"unordered_map": "cpp",
+		"__hash_table": "cpp",
+		"__node_handle": "cpp",
+		"cmath": "cpp",
+		"cstdint": "cpp",
+		"cstdlib": "cpp",
+		"cstring": "cpp",
+		"initializer_list": "cpp",
+		"limits": "cpp",
+		"new": "cpp",
+		"optional": "cpp",
+		"stdexcept": "cpp",
+		"__verbose_abort": "cpp",
+		"cstddef": "cpp",
+		"iosfwd": "cpp",
+		"typeinfo": "cpp",
+		"execution": "cpp",
+		"variant": "cpp",
+		"algorithm": "cpp"
+	}
+}
