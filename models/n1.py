@@ -14,9 +14,10 @@ from keras.optimizers import SGD
 # # Build model
 # # model = Model(inputs=input_layer, outputs=output)
 
-def sign_activation(x):
-    return tf.sigmoid(10 * x)  # steeper than regular sigmoid
-    # return tf.clip_by_value((x + 1.) / 2., 0, 1)
+def sigmoid(x):
+    return tf.sigmoid(x * 100)  # steeper than regular sigmoid
+    # return tf.tanh(x * 100)  # steeper than regular sigmoid
+    # return tf.clip_by_value((x + 1.) / 2., -1, 1)
     # return tf.sign(tf.sign(x) + 0.1)
 
 
@@ -27,18 +28,35 @@ def sign_activation(x):
 #     def call(self, x):
 #         return K.switch(K.greater(x, 0), K.ones_like(x), K.zeros_like(x))
 
+def sign(x):
+    # return tf.sigmoid(x * 100)  # steeper than regular sigmoid
+    # return tf.tanh(x * 100)  # steeper than regular sigmoid
+    # return tf.clip_by_value((x + 1.) / 2., -1, 1)
+    return tf.sign(tf.sign(x) + 0.1)
 
-# Build the model
-model = keras.Sequential([
-    layers.Input(shape=(2,), name="Input"),   # 2 input features
-    layers.Dense(4, activation=sign_activation, name="Hidden"),  # Hidden layer with 3 neurons
-    layers.Dense(1, activation='sigmoid'),  # Hidden layer with 3 neurons
-])
 
-# nnc.addOutput(model)
+def build_model(num, use_sign = False):
+    # Build the model
 
-# Compile (loss is binary)
-optimizer = SGD(learning_rate=0.03)
-model.compile(optimizer='adam',
-              loss='binary_crossentropy',
-              metrics=['accuracy'])
+    if use_sign:
+        model = keras.Sequential([
+            layers.Input(shape=(2,), name="Input"),   # 2 input features
+            layers.Dense(num, activation=sign, name="Hidden"),  # Hidden layer with 3 neurons
+            layers.Dense(1, activation=tf.sign),  # Hidden layer with 3 neurons
+        ])
+    else:
+        model = keras.Sequential([
+            layers.Input(shape=(2,), name="Input"),   # 2 input features
+            layers.Dense(num, activation=sigmoid, name="Hidden"),  # Hidden layer with 3 neurons
+            layers.Dense(1, activation='sigmoid'),  # Hidden layer with 3 neurons
+        ])
+
+    return model
+
+def compile_model(model):
+    # Compile the model
+    model.compile(optimizer=SGD(learning_rate=0.03),
+                  loss='binary_crossentropy',
+                  metrics=['accuracy'])
+    return model
+model = compile_model(build_model(4))
