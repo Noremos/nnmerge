@@ -226,6 +226,16 @@ def combine_nns(model1, model2):
 
     combined_model.get_layer('Hidden').set_weights((combined_weights, combined_biases))
 
+    # Concatenate weights and biases separately
+    w1, b1 = model1.layers[1].get_weights()
+    w2, b2 = model2.layers[1].get_weights()
+
+    combined_weights = np.concatenate([w1, w2], axis=0)
+    combined_biases = (b1 + b2) / 2
+
+    combined_model.layers[1].set_weights((combined_weights, combined_biases))
+
+
     return nn.compile_model(combined_model)
 
 
@@ -267,10 +277,14 @@ merge_model = combine_nns(model_a, model_b)
 
 x_train_c = x_train_c.astype('float64') / x_train_c.max()
 
-r = merge_model.fit(x_train_c, y_train_c.copy(), batch_size=batch_size, epochs=100)
-print(r)
+
+# r = merge_model.fit(x_train_c, y_train_c.copy(), batch_size=batch_size, epochs=100)
+# print(r)
 r = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
 print(r)
 draw_result(merge_model, x_train_c, y_train_c, ['red', 'orange'], ['Major 2', 'Minor 2'], "merged")
+
+new_model = nn.compile_model(nn.build_model(6))  # Create a new model with the same input shape as
+train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Major 3', 'Minor 3'], "raw")
 
 # train_model(merge_model, x_train_c, y_train.copy(), ['red', 'orange'], ['Major 2', 'Minor 2'])
