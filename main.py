@@ -14,15 +14,11 @@ import models.dataset as dataset
 import models.n1 as nn
 
 
-x_train = dataset.x_train
-y_train = dataset.y_major_minor_train
-x_test = dataset.x_test
-y_test = dataset.y_test
+# x_train = dataset.x_train
+# y_train = dataset.y_major_minor_train
+# x_test = dataset.x_test
+# y_test = dataset.y_test
 
-
-
-from sklearn.datasets import make_circles
-from sklearn.model_selection import train_test_split
 import numpy as np
 # Generate synthetic dataset
 # X, y = make_circles(n_samples=500, noise=0.1, factor=0.5, random_state=0)
@@ -133,6 +129,166 @@ def create_gap_dataset(n_points, width, height, gap_size):
     return (X,Y_a), (X, Y_b), (X, Y_c)
 
 
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+class Triangle:
+    def __init__(self, a : Point, b : Point, c : Point):
+        self.a = a
+        self.b = b
+        self.c = c
+        self.points = []
+
+    def asNP(self):
+        return np.array(self.points)
+
+    # def area(self):
+    #     """Calculates the area of a triangle given its vertices."""
+    #     return abs((self.a.x * (self.b.y - self.c.y) + self.b.x * (self.c.y - self.a.y) + self.c.x * (self.a.y - self.b.y)) / 2.0)
+
+    def inside(self, x, y):
+        return self.insidep(Point(x,y))
+
+    def insidep(self, p : Point):
+        """
+        Checks if a point (p_x, p_y) lies inside a triangle defined by
+        vertices (a_x, a_y), (b_x, b_y), and (c_x, c_y).
+        """
+        def area(a : Point, b : Point, c : Point):
+            """Calculates the area of a triangle given its vertices."""
+            return abs((a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)) / 2.0)
+
+        # Calculate area of the main triangle ABC
+        A = area(self.a,self.b,self.c)
+
+        # Calculate areas of the three sub-triangles formed with point P
+        A1 = area(p, self.b, self.c)  # PBC
+        A2 = area(self.a, p, self.c)  # PAC
+        A3 = area(self.a, self.b, p)  # PAB
+
+        # Check if the sum of sub-triangle areas equals the main triangle area
+        # Use a small epsilon for floating-point comparisons
+        epsilon = 1e-9
+        return abs(A - (A1 + A2 + A3)) < epsilon
+
+    def insidep(self, p) -> bool:
+        def sign(p1: Point, p2: Point, p3: Point) -> float:
+            return (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y)
+
+        d1 = sign(p, self.a, self.b)
+        d2 = sign(p, self.b, self.c)
+        d3 = sign(p, self.c, self.a)
+
+        has_neg = (d1 < 0) or (d2 < 0) or (d3 < 0)
+        has_pos = (d1 > 0) or (d2 > 0) or (d3 > 0)
+
+        return not (has_neg and has_pos)
+
+class PRange():
+    def __init__(self, size, l_coof : float, h_coof : float):
+        self.l = int(size * l_coof)
+        self.h = int(size * h_coof)
+
+    def genRand(self):
+        return np.random.uniform(self.l, self.h)
+
+    def middle(self):
+        return (self.h + self.l) / 2
+
+
+class Rect():
+    def __init__(self, ll : Point, hh : Point):
+        self.ll = ll
+        self.hh = hh
+        pass
+
+    def insidep(self, p : Point):
+        return self.inside(p.x, p.y)
+
+    def inside(self, x, y):
+        return self.ll.x < x < self.hh.x and self.ll.y < y < self.hh.y
+
+
+def create_triangle_dataset(n_points, width, height, gap_size):
+
+    n_figures = 2
+
+    n_points_in_figure = n_points // n_figures
+    n_points =  n_points_in_figure * n_figures
+
+
+    def genTriangle(x_l_coof, x_h_coof, y_l_coof, y_h_coof, points_count):
+        nonlocal width
+        nonlocal height
+
+        range_x = PRange(width, x_l_coof, x_h_coof)
+        range_y = PRange(height, y_l_coof, y_h_coof)
+        triangle = Triangle(Point(range_x.l, range_y.l), Point(range_x.h, range_y.l), Point(range_x.middle(), range_y.h))
+
+        while len(triangle.points) < points_count:
+            p = Point(range_x.genRand(), range_y.genRand())
+            if triangle.insidep(p):
+                triangle.points.append((p.x,p.y))
+
+        return triangle
+
+
+    a_tra = genTriangle(0.2, 0.5, 0.7, 1, n_points_in_figure / 2)
+    b_tra = genTriangle(0.3, 0.8, 0.1, 0.4, n_points_in_figure - n_points_in_figure / 2)
+    b_tra_points_exclusive = []
+
+    c_x_range = PRange(width, 0.4, 0.8)
+    c_y_range = PRange(height, 0.2, 0.6)
+    c_rect = Rect(Point(c_x_range.l, c_y_range.l), Point(c_x_range.h, c_y_range.h))
+    c_rect_points_exclusive = []
+
+    common_points = []
+    for p in b_tra.points:
+        if c_rect.inside(p[0], p[1]):
+            common_points.append(p)
+        else:
+            b_tra_points_exclusive.append(p)
+
+    b_tra_bigger = Triangle(b_tra.a, b_tra.b, b_tra.c)
+    b_tra_bigger.a.x -= gap_size
+    b_tra_bigger.b.x += gap_size
+    b_tra_bigger.c.y += gap_size
+    while len(c_rect_points_exclusive) < n_points_in_figure:
+        p = (c_x_range.genRand(), c_y_range.genRand())
+        if not b_tra_bigger.inside(p[0], p[1]):
+            c_rect_points_exclusive.append(p)
+
+    # Combine the datasets
+    # A
+    all_points = np.concatenate((a_tra.asNP(),
+                            np.array(b_tra_points_exclusive),
+                            np.array(common_points),
+                            np.array(c_rect_points_exclusive)), axis=0)
+
+    def make_label(shape, is_zero):
+        return np.zeros(shape, dtype=int) if is_zero else np.ones(shape, dtype=int)
+
+    triangle_labels = np.concatenate((make_label(len(a_tra.points), True),
+                                      make_label(len(b_tra_points_exclusive), True),
+                                      make_label(len(common_points), True),
+                                      make_label(len(c_rect_points_exclusive), False)))
+
+
+    rect_labels =     np.concatenate((make_label(len(a_tra.points), False),
+                                      make_label(len(b_tra_points_exclusive), False),
+                                      make_label(len(common_points), True),
+                                      make_label(len(c_rect_points_exclusive), True)))
+
+    collision_labels =np.concatenate((make_label(len(a_tra.points), False),
+                                      make_label(len(b_tra_points_exclusive), False),
+                                      make_label(len(common_points), True),
+                                      make_label(len(c_rect_points_exclusive), False)))
+
+
+    return (all_points, triangle_labels), (all_points, rect_labels), (all_points, collision_labels)
 
 def draw_result(model, x_train, y_train, colors, names, name):
     # Extract weights and biases from the first (hidden) layer
@@ -215,7 +371,7 @@ def train_model(model, x_train : np.ndarray, y_train : np.ndarray, colors, names
 
 
 def combine_nns(model1, model2):
-    combined_model = nn.build_model(8)  # Create a new model with the same input shape as
+    combined_model = nn.build_model(10)  # Create a new model with the same input shape as
 
     # Concatenate weights and biases separately
     w1, b1 = model1.get_layer('Hidden').get_weights()
@@ -243,20 +399,21 @@ x_train = []
 y_train = []
 
 
-(x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_gap_dataset(1000, 10000, 10000, 700)
+# (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_gap_dataset(1000, 10000, 10000, 700)
+(x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_triangle_dataset(1000, 10000, 10000, 700)
 
-x_test = np.array([(32,43),(1,54), (-45, 2), (33, 2), (10,43),
-                   (56,70), (43,86), (57, 51), (50,61), (56, 88)])
+# x_test = np.array([(32,43),(1,54), (-45, 2), (33, 2), (10,43),
+#                    (56,70), (43,86), (57, 51), (50,61), (56, 88)])
 
-y_test = np.array([0, 0, 0, 0, 0,
-                    1, 1, 1, 1, 1])
+# y_test = np.array([0, 0, 0, 0, 0,
+#                     1, 1, 1, 1, 1])
 
 num_classes = 10
 input_shape = (2, 1)
 
 
 batch_size = 128
-epochs = 500
+epochs = 300
 
 
 save_name = 'w1.weights.h5'
@@ -265,11 +422,11 @@ mm = 1
 mx = 0
 
 
-model_a = nn.compile_model(nn.build_model(4))
+model_a = nn.compile_model(nn.build_model(6))
 model_b = nn.compile_model(nn.build_model(4))
 
 train_model(model_a, x_train_a, y_train_a.copy(), ['blue', 'red'], ['Major 0', 'Minor 0'], "left", False)
-train_model(model_b, x_train_b, y_train_b.copy(), ['green', 'orange'], ['Major 1', 'Minor 1'], "right", False)
+train_model(model_b, x_train_b, y_train_b.copy(), ['green', 'orange'], ['Major 1', 'Minor 1'], "right", True)
 
 
 
