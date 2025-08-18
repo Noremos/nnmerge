@@ -187,6 +187,12 @@ class Triangle:
 
         return not (has_neg and has_pos)
 
+    def xs(self):
+        return np.array([self.a.x, self.b.x, self.c.x, self.a.x])
+
+    def ys(self):
+        return np.array([self.a.y, self.b.y, self.c.y, self.a.y])
+
 class PRange():
     def __init__(self, size, l_coof : float, h_coof : float):
         self.l = int(size * l_coof)
@@ -197,7 +203,6 @@ class PRange():
 
     def middle(self):
         return (self.h + self.l) / 2
-
 
 class Rect():
     def __init__(self, ll : Point, hh : Point):
@@ -210,6 +215,12 @@ class Rect():
 
     def inside(self, x, y):
         return self.ll.x < x < self.hh.x and self.ll.y < y < self.hh.y
+
+    def xs(self):
+        return np.array([self.ll.x, self.ll.x, self.hh.x, self.hh.x])
+
+    def ys(self):
+        return np.array([self.ll.y, self.hh.y, self.hh.y, self.ll.y])
 
 
 def create_triangle_dataset(n_points, width, height, gap_size):
@@ -239,7 +250,6 @@ def create_triangle_dataset(n_points, width, height, gap_size):
     a_tra = genTriangle(0.2, 0.5, 0.7, 1, n_points_in_figure / 2)
     b_tra = genTriangle(0.3, 0.8, 0.1, 0.4, n_points_in_figure - n_points_in_figure / 2)
     b_tra_points_exclusive = []
-
     c_x_range = PRange(width, 0.4, 0.8)
     c_y_range = PRange(height, 0.2, 0.6)
     c_rect = Rect(Point(c_x_range.l, c_y_range.l), Point(c_x_range.h, c_y_range.h))
@@ -288,14 +298,91 @@ def create_triangle_dataset(n_points, width, height, gap_size):
                                       make_label(len(c_rect_points_exclusive), False)))
 
 
+    # plt.scatter(np.array(c_rect_points_exclusive)[:, 0] / width, np.array(c_rect_points_exclusive)[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(a_tra.asNP()[:, 0] / width, a_tra.asNP()[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(b_tra.asNP()[:, 0] / width, b_tra.asNP()[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+
+    # plt.xlabel('X1')
+    # plt.ylabel('X2')
+    # # plt.title('Training Data Points')
+    # # plt.legend()
+    # plt.savefig(f"figures/1a.svg", dpi=300)
+    # plt.savefig(f"figures/1a.png", dpi=300)
+    # plt.close()
+    # # plt.show()
+
+    # plt.scatter(np.array(c_rect_points_exclusive)[:, 0] / width, np.array(c_rect_points_exclusive)[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(a_tra.asNP()[:, 0] / width, a_tra.asNP()[:, 1] / height, s = 5, facecolors='blue')
+    # plt.scatter(b_tra.asNP()[:, 0] / width, b_tra.asNP()[:, 1] / height, s = 5, facecolors='blue')
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+    # plt.xlabel('X1')
+    # plt.ylabel('X2')
+    # plt.savefig(f"figures/1b.svg", dpi=300)
+    # plt.savefig(f"figures/1b.png", dpi=300)
+    # plt.close()
+
+    # plt.scatter(a_tra.asNP()[:, 0] / width, a_tra.asNP()[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(np.array(b_tra_points_exclusive)[:, 0] / width, np.array(b_tra_points_exclusive)[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(np.array(c_rect_points_exclusive)[:, 0] / width, np.array(c_rect_points_exclusive)[:, 1] / height, s = 5, facecolors='red')
+    # plt.scatter(np.array(common_points)[:, 0] / width, np.array(common_points)[:, 1] / height, s = 5, facecolors='red')
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+    # plt.xlabel('X1')
+    # plt.ylabel('X2')
+    # plt.savefig(f"figures/1c.svg", dpi=300)
+    # plt.savefig(f"figures/1c.png", dpi=300)
+    # plt.close()
+
+    # # # 3
+    # plt.grid()
+    # plt.fill(a_tra.xs() / width, a_tra.ys() / height, facecolor='lightgray', edgecolor='blue', linewidth=3)
+    # plt.fill(b_tra.xs() / width, b_tra.ys() / height, facecolor='lightgray', edgecolor='blue', linewidth=3)
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+    # plt.savefig(f"figures/3a.svg", dpi=300)
+    # plt.close()
+
+    # plt.grid()
+    # plt.fill(c_rect.xs() / width, c_rect.ys() / height, facecolor='lightgray', edgecolor='red', linewidth=3)
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+    # plt.savefig(f"figures/3b.svg", dpi=300)
+    # plt.close()
+    # # # plt.show()
+
+    # plt.grid()
+    # plt.scatter(a_tra.asNP()[:, 0] / width, a_tra.asNP()[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(np.array(b_tra_points_exclusive)[:, 0] / width, np.array(b_tra_points_exclusive)[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(np.array(c_rect_points_exclusive)[:, 0] / width, np.array(c_rect_points_exclusive)[:, 1] / height, s = 5, facecolors='none', edgecolors='grey')
+    # plt.scatter(np.array(common_points)[:, 0] / width, np.array(common_points)[:, 1] / height, s = 5, facecolors='brown')
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+    # plt.savefig(f"figures/4a.svg", dpi=300)
+    # plt.close()
+
+    # plt.grid()
+    # plt.fill(a_tra.xs() / width, a_tra.ys() / height, facecolor='none', edgecolor='red', linewidth=2)
+    # plt.fill(b_tra.xs() / width, b_tra.ys() / height, facecolor='none', edgecolor='red', linewidth=2)
+    # plt.fill(c_rect.xs() / width, c_rect.ys() / height, facecolor='none', edgecolor='blue', linewidth=2)
+    # plt.fill([0.4, 0.4, b_tra.c.x / width,0.78],[0.2, 0.3, b_tra.c.y / height, 0.2],  facecolor='lightgray', edgecolor='brown', linewidth=4)
+    # plt.xlim(0, 1.0)
+    # plt.ylim(0,1.1)
+    # plt.savefig(f"figures/4b.svg", dpi=300)
+    # plt.close()
+
+    # exit(0)
+
     return (all_points, triangle_labels), (all_points, rect_labels), (all_points, collision_labels)
 
 def draw_result(model, x_train, y_train, colors, names, name):
     # Extract weights and biases from the first (hidden) layer
     hidden_layer = model.get_layer('Hidden')
     weights, biases = hidden_layer.get_weights()
-    print("Hidden layer weights:\n", weights)
-    print("Hidden layer biases:\n", biases)
+    # print("Hidden layer weights:\n", weights)
+    # print("Hidden layer biases:\n", biases)
 
     # Only works for Dense layers with 2D input and 1 output
     if isinstance(hidden_layer, keras.layers.Dense) and weights.shape[0] == 2:
@@ -322,7 +409,7 @@ def draw_result(model, x_train, y_train, colors, names, name):
     # for cls, color, label in zip([1, 0], ['green', 'orange'], ['Test Major', 'Test Minor']):
     #     idx = (y_test == cls)
     #     plt.scatter(x_test[idx, 0], x_test[idx, 1], color=color, label=label, marker='x')
-    plt.grid()
+    # plt.grid()
     plt.xlim(mm- 0.5, mx+ 0.5)
     plt.ylim(mm - 0.5, mx + 0.5)
 
@@ -330,8 +417,8 @@ def draw_result(model, x_train, y_train, colors, names, name):
     plt.ylabel('Y')
     plt.title('Training Data Points')
     plt.legend()
-    plt.savefig(f"{name}.svg", dpi=300)
-    plt.savefig(f"{name}.png", dpi=300)
+    plt.savefig(f"fig/{name}.svg", dpi=300)
+    plt.savefig(f"fig/{name}.png", dpi=300)
     plt.show()
 
 
@@ -357,6 +444,9 @@ def train_model(model, x_train : np.ndarray, y_train : np.ndarray, colors, names
     if os.path.exists(save_name) and not again:
         # model.build()
         keras.saving.load_weights(model, save_name)
+        loss, accuracy = model.evaluate(x_train, y_train.copy(), verbose=1)
+        print(accuracy)
+        # return
     else:
         model.fit(x_train, y_train, batch_size=batch_size, epochs=epochs, verbose=1)
 
@@ -387,7 +477,7 @@ def combine_nns(model1, model2):
     w2, b2 = model2.layers[1].get_weights()
 
     combined_weights = np.concatenate([w1, w2], axis=0)
-    combined_biases = (b1 + b2) / 2
+    combined_biases = (b1 + b2) * 2
 
     combined_model.layers[1].set_weights((combined_weights, combined_biases))
 
@@ -425,8 +515,8 @@ mx = 0
 model_a = nn.compile_model(nn.build_model(6))
 model_b = nn.compile_model(nn.build_model(4))
 
-train_model(model_a, x_train_a, y_train_a.copy(), ['blue', 'red'], ['Major 0', 'Minor 0'], "left", False)
-train_model(model_b, x_train_b, y_train_b.copy(), ['green', 'orange'], ['Major 1', 'Minor 1'], "right", True)
+train_model(model_a, x_train_a, y_train_a.copy(), ['blue', 'red'], ['Triangles', 'noise'], "triangles", False)
+train_model(model_b, x_train_b, y_train_b.copy(), ['green', 'orange'], ['Rectangle', 'noise'], "rectangle", False)
 
 
 
@@ -437,11 +527,11 @@ x_train_c = x_train_c.astype('float64') / x_train_c.max()
 
 # r = merge_model.fit(x_train_c, y_train_c.copy(), batch_size=batch_size, epochs=100)
 # print(r)
-r = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
-print(r)
-draw_result(merge_model, x_train_c, y_train_c, ['red', 'orange'], ['Major 2', 'Minor 2'], "merged")
+loss, accuracy = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
+print(accuracy)
+draw_result(merge_model, x_train_c, y_train_c, ['red', 'orange'], ['Main', 'noise'], "merged")
 
-new_model = nn.compile_model(nn.build_model(6))  # Create a new model with the same input shape as
-train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Major 3', 'Minor 3'], "raw")
+new_model = nn.compile_model(nn.build_model(3))  # Create a new model with the same input shape as
+train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Main', 'noise'], "retrained")
 
 # train_model(merge_model, x_train_c, y_train.copy(), ['red', 'orange'], ['Major 2', 'Minor 2'])
