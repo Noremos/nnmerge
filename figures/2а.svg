@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="405.45938"
+   height="157.15427"
+   version="1.1"
+   id="svg14"
+   sodipodi:docname="nn (1).svg"
+   inkscape:version="1.3.2 (091e20e, 2023-11-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview14"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.6870482"
+     inkscape:cx="80.614175"
+     inkscape:cy="160.6356"
+     inkscape:window-width="1728"
+     inkscape:window-height="969"
+     inkscape:window-x="0"
+     inkscape:window-y="38"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g14" />
+  <g
+     transform="matrix(1.0281138,0,0,1.0281138,-695.13646,-354.33236)"
+     id="g14">
+    <path
+       class="link"
+       marker-end=""
+       d="M 700,407 880,367"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path1" />
+    <path
+       class="link"
+       marker-end=""
+       d="M 700,407 H 880"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path2" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 700,407 180,40"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path3" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 700,407 180,80"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path4" />
+    <path
+       class="link"
+       marker-end=""
+       d="M 700,447 880,367"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path5" />
+    <path
+       class="link"
+       marker-end=""
+       d="M 700,447 880,407"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path6" />
+    <path
+       class="link"
+       marker-end=""
+       d="M 700,447 H 880"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path7" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 700,447 180,40"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path8" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 880,367 180,60"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path9" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 880,407 180,20"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path10" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 880,447 180,-20"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path11" />
+    <path
+       class="link"
+       marker-end=""
+       d="m 880,487 180,-60"
+       style="fill:none;stroke:#505050;stroke-width:0.5;stroke-opacity:1"
+       id="path12" />
+    <circle
+       r="10"
+       class="node"
+       id="0_0"
+       cx="700"
+       cy="407"
+       style="fill:#ffffff;stroke:#333333" />
+    <circle
+       r="10"
+       class="node"
+       id="0_1"
+       cx="700"
+       cy="447"
+       style="fill:#ffffff;stroke:#333333" />
+    <circle
+       r="10"
+       class="node"
+       id="1_0"
+       cx="880"
+       cy="367"
+       style="fill:#ffffff;stroke:#333333" />
+    <circle
+       r="10"
+       class="node"
+       id="1_1"
+       cx="880"
+       cy="407"
+       style="fill:#ffffff;stroke:#333333" />
+    <circle
+       r="10"
+       class="node"
+       id="1_2"
+       cx="880"
+       cy="447"
+       style="fill:#ffffff;stroke:#333333" />
+    <circle
+       r="10"
+       class="node"
+       id="1_3"
+       cx="880"
+       cy="487"
+       style="fill:#ffffff;stroke:#333333" />
+    <circle
+       r="10"
+       class="node"
+       id="2_0"
+       cx="1060"
+       cy="427"
+       style="fill:#ffffff;stroke:#333333" />
+    <text
+       class="text"
+       x="675.77637"
+       y="412.38992"
+       style="font-size:12px"
+       id="text12">x<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan14">1</tspan></text>
+    <text
+       class="text"
+       x="675.77637"
+       y="455.06998"
+       style="font-size:12px"
+       id="text15">x<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan15">2</tspan></text>
+    <text
+       class="text"
+       x="833.72821"
+       y="401.63351"
+       style="font-size:12px"
+       id="use17">a<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan19">2</tspan></text>
+    <text
+       class="text"
+       x="833.72821"
+       y="433.06674"
+       style="font-size:12px"
+       id="use18">a<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan20">3</tspan></text>
+    <text
+       class="text"
+       x="832.94238"
+       y="461.74954"
+       style="font-size:12px"
+       id="use19">a<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan21">4</tspan></text>
+    <text
+       class="text"
+       x="833.72791"
+       y="369.02158"
+       style="font-size:12px"
+       id="text22">a<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan22">1</tspan></text>
+    <text
+       class="text"
+       x="813.29663"
+       y="416.95721"
+       style="font-size:12px"
+       id="text23">b<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan23">2</tspan></text>
+    <text
+       class="text"
+       x="812.51074"
+       y="442.10379"
+       style="font-size:12px"
+       id="text24">b<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan24">3</tspan></text>
+    <text
+       class="text"
+       x="813.68951"
+       y="471.96533"
+       style="font-size:12px"
+       id="text25">b<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan25">4</tspan></text>
+    <text
+       class="text"
+       x="812.90338"
+       y="390.6319"
+       style="font-size:12px"
+       id="text26">b<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan26">1</tspan></text>
+    <text
+       class="text"
+       x="874.59137"
+       y="393.38229"
+       style="font-size:12px"
+       id="text27">c<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan27">2</tspan></text>
+    <text
+       class="text"
+       x="874.98431"
+       y="433.85257"
+       style="font-size:12px"
+       id="text28">c<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan28">3</tspan></text>
+    <text
+       class="text"
+       x="873.80554"
+       y="473.14407"
+       style="font-size:12px"
+       id="text29">c<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan29">4</tspan></text>
+    <text
+       class="text"
+       x="873.80524"
+       y="351.34039"
+       style="font-size:12px"
+       id="text30">c<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan30">1</tspan></text>
+    <text
+       class="text"
+       x="969.67682"
+       y="414.5997"
+       style="font-size:12px"
+       id="text31">z<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan31">2</tspan></text>
+    <text
+       class="text"
+       x="969.67682"
+       y="432.67383"
+       style="font-size:12px"
+       id="text32">z<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan32">3</tspan></text>
+    <text
+       class="text"
+       x="969.67682"
+       y="452.31958"
+       style="font-size:12px"
+       id="text33">z<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan33">4</tspan></text>
+    <text
+       class="text"
+       x="969.67651"
+       y="393.77521"
+       style="font-size:12px"
+       id="text34">z<tspan
+   style="font-size:65%;baseline-shift:sub"
+   id="tspan34">1</tspan></text>
+  </g>
+  <defs
+     id="defs14">
+    <marker
+       id="arrow"
+       viewBox="0 -5 10 10"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto"
+       refX="40">
+      <path
+         d="M 0,-5 10,0 0,5"
+         style="fill:none;stroke:#505050"
+         id="path14" />
+    </marker>
+  </defs>
+</svg>

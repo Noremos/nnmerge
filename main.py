@@ -531,7 +531,37 @@ loss, accuracy = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
 print(accuracy)
 draw_result(merge_model, x_train_c, y_train_c, ['red', 'orange'], ['Main', 'noise'], "merged")
 
+
+def plot_model_my(model, name):
+    keras.utils.plot_model(
+        model,
+        to_file=f"{name}.png",
+        show_shapes=True,
+        show_dtype=True,
+        show_layer_names=True,
+        expand_nested=True,
+        show_layer_activations=True,
+        show_trainable=True,
+        dpi=300)
+
+    keras.utils.plot_model(
+        model_a,
+        to_file=f"{name}.svg",
+        show_shapes=True,
+        show_dtype=True,
+        show_layer_names=True,
+        expand_nested=True,
+        show_layer_activations=True,
+        show_trainable=True,
+        dpi=300)
+
+
+plot_model_my(model_a, 'model_triangles')
+plot_model_my(model_b, 'model_rectangle')
 new_model = nn.compile_model(nn.build_model(3))  # Create a new model with the same input shape as
-train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Main', 'noise'], "retrained")
+plot_model_my(new_model, 'merge_model')
+exit(0)
+
+train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Main', 'noise'], "retrained", False)
 
 # train_model(merge_model, x_train_c, y_train.copy(), ['red', 'orange'], ['Major 2', 'Minor 2'])
