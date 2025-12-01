@@ -114,8 +114,8 @@ def create_gap_dataset(n_points, width, height, gap_size):
     def make_labels(a, b, c):
 
         shapre = t_points
-        def make_label(is_zero):
-            return np.zeros(shapre, dtype=int) if is_zero else np.ones(shapre, dtype=int)
+        def make_label(mark : bool):
+            return np.ones(shapre, dtype=int) if mark else np.zeros(shapre, dtype=int)
 
         return np.concatenate((make_label(a), make_label(b), make_label(c), labels1))
 
@@ -278,8 +278,8 @@ def create_triangle_dataset(n_points, width, height, gap_size):
                             np.array(common_points),
                             np.array(c_rect_points_exclusive)), axis=0)
 
-    def make_label(shape, is_zero):
-        return np.zeros(shape, dtype=int) if is_zero else np.ones(shape, dtype=int)
+    def make_label(shape, mark : bool):
+        return np.ones(shape, dtype=int) if mark else np.zeros(shape, dtype=int)
 
     triangle_labels = np.concatenate((make_label(len(a_tra.points), True),
                                       make_label(len(b_tra_points_exclusive), True),
@@ -385,6 +385,7 @@ def draw_result(model, x_train, y_train, colors, names, name):
     # print("Hidden layer biases:\n", biases)
 
     # Only works for Dense layers with 2D input and 1 output
+    draw_normals = True
     if isinstance(hidden_layer, keras.layers.Dense) and weights.shape[0] == 2:
 
         # x linspace
@@ -396,7 +397,25 @@ def draw_result(model, x_train, y_train, colors, names, name):
             if w[1] != 0:
                 # y linspace
                 y_vals = -(w[0] * x_vals + b) / w[1]
-                plt.plot(x_vals, y_vals, label=f'Neuron {i} boundary', linestyle='--')
+                line, = plt.plot(x_vals, y_vals, label=f'Neuron {i} boundary', linestyle='--')
+                color = line.get_color()
+
+                if not draw_normals:
+                    continue
+
+                idx_mid = len(x_vals) // 2
+                x_mid = x_vals[idx_mid]
+                y_mid = y_vals[idx_mid]
+                
+                norm_length = np.sqrt(w[0]**2 + w[1]**2)
+                if norm_length > 0:
+                    scale = 0.5
+                    dx = w[0] / norm_length * scale
+                    dy = w[1] / norm_length * scale
+                    
+                    plt.arrow(x_mid, y_mid, dx, dy, 
+                            head_width=0.05, head_length=0.1, 
+                            fc=color, ec=color, alpha=0.7)
 
     # Separate points by class for coloring
     x_major = x_train[y_train == 1]
