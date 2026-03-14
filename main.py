@@ -29,6 +29,8 @@ import numpy as np
 # )
 
 import numpy as np
+from sklearn.model_selection import train_test_split
+import modopt
 
 
 def gen_inner_part(n_points, x_range, y_range):
@@ -377,10 +379,16 @@ def create_triangle_dataset(n_points, width, height, gap_size):
 
     return (all_points, triangle_labels), (all_points, rect_labels), (all_points, collision_labels)
 
-def draw_result(model, x_train, y_train, colors, names, name):
+def draw_result(model, x_train, y_train, x_test, colors, names, name):
     # Extract weights and biases from the first (hidden) layer
     hidden_layer = model.get_layer('Hidden')
     weights, biases = hidden_layer.get_weights()
+
+    mask = None
+    if not x_test is None:
+        mask = modopt.get_neurons_mask(weights, biases, x_test)
+        weights, biases = modopt.mask_weights(weights, biases, mask)
+
     # print("Hidden layer weights:\n", weights)
     # print("Hidden layer biases:\n", biases)
 
@@ -441,7 +449,7 @@ def draw_result(model, x_train, y_train, colors, names, name):
     plt.show()
 
 
-def train_model(model, x_train : np.ndarray, y_train : np.ndarray, colors, names, name, again = True):
+def train_model(model, x_train : np.ndarray, y_train : np.ndarray, x_test, colors, names, name, again = True):
 
     global mm, mx
     ################
@@ -476,24 +484,44 @@ def train_model(model, x_train : np.ndarray, y_train : np.ndarray, colors, names
         model.save_weights(filepath=save_name, overwrite=True)
 
 
-    draw_result(model, x_train, y_train, colors, names, name)
+    draw_result(model, x_train, y_train, x_test, colors, names, name)
 
 
-def combine_nns(model1, model2):
-    combined_model = nn.build_model(10)  # Create a new model with the same input shape as
+def combine_nns(model1 : keras.models.Model, model2 : keras.models.Model, x_test1 : np.ndarray, x_test2 : np.ndarray):
 
     # Concatenate weights and biases separately
-    w1, b1 = model1.get_layer('Hidden').get_weights()
-    w2, b2 = model2.get_layer('Hidden').get_weights()
+    w1s, b1s = model1.get_layer('Hidden').get_weights()
+    w2s, b2s = model2.get_layer('Hidden').get_weights()
+
+    mask1 = modopt.get_neurons_mask(w1s, b1s, x_test1)
+    mask2 = modopt.get_neurons_mask(w2s, b2s, x_test2)
+
+    def mask_weights_out_layer(weights, mask):
+        new_weights = []
+        new_biases = []
+        for i in range(weights.shape[0]):
+            if mask[i] == 1:
+                new_weights.append(weights[i])
+
+        return np.array(new_weights)
+
+    w1, b1 = modopt.mask_weights(w1s, b1s, mask1)
+    w2, b2 = modopt.mask_weights(w2s, b2s, mask2)
 
     combined_weights = np.concatenate([w1, w2], axis=1)
     combined_biases = np.concatenate([b1, b2], axis=0)
 
+    hidden_size = combined_biases.shape[0]
+
+    combined_model = nn.build_model(hidden_size)  # Create a new model with the same input shape as
     combined_model.get_layer('Hidden').set_weights((combined_weights, combined_biases))
 
     # Concatenate weights and biases separately
-    w1, b1 = model1.layers[1].get_weights()
-    w2, b2 = model2.layers[1].get_weights()
+    w1s, b1 = model1.layers[1].get_weights()
+    w2s, b2  = model2.layers[1].get_weights()
+
+    w1 = mask_weights_out_layer(w1s, mask1)
+    w2 = mask_weights_out_layer(w2s, mask2)
 
     combined_weights = np.concatenate([w1, w2], axis=0)
     combined_biases = (b1 + b2) * 2
@@ -508,8 +536,9 @@ x_train = []
 y_train = []
 
 
-# (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_gap_dataset(1000, 10000, 10000, 700)
-(x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_triangle_dataset(1000, 10000, 10000, 700)
+np.random.seed(42)
+(x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_gap_dataset(1000, 10000, 10000, 700)
+# (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_triangle_dataset(1000, 10000, 10000, 700)
 
 # x_test = np.array([(32,43),(1,54), (-45, 2), (33, 2), (10,43),
 #                    (56,70), (43,86), (57, 51), (50,61), (56, 88)])
@@ -534,12 +563,33 @@ mx = 0
 model_a = nn.compile_model(nn.build_model(6))
 model_b = nn.compile_model(nn.build_model(4))
 
-train_model(model_a, x_train_a, y_train_a.copy(), ['blue', 'red'], ['Triangles', 'noise'], "triangles", False)
-train_model(model_b, x_train_b, y_train_b.copy(), ['green', 'orange'], ['Rectangle', 'noise'], "rectangle", False)
+
+def get_test_points(x, y):
+    out_x = []
+    out_y = []
+    for i in range(0, y.shape[0], 5):
+        out_x.append(x[i])
+        out_y.append(y[i])
+
+    return np.array(out_x), np.array(out_y)
+
+# x_train_a, x_test_a, y_train_a, y_test_a = train_test_split(x_train_a, y_train_a, test_size=0.2, random_state=42)
+# x_train_b, x_test_b, y_train_b, y_test_b = train_test_split(x_train_b, y_train_b, test_size=0.2, random_state=42)
+
+
+x_test_a, y_test_a = get_test_points(x_train_a, y_train_a)
+x_test_b, y_test_b = get_test_points(x_train_b, y_train_b)
+
+x_test_a = x_test_a.astype('float64') / x_train_a.max()
+x_test_b = x_test_a.astype('float64') / x_train_b.max()
 
 
 
-merge_model = combine_nns(model_a, model_b)
+train_model(model_a, x_train_a, y_train_a.copy(), x_test_a,  ['blue', 'red'], ['Triangles', 'noise'], "triangles", False)
+train_model(model_b, x_train_b, y_train_b.copy(), x_test_b, ['green', 'orange'], ['Rectangle', 'noise'], "rectangle", False)
+
+
+merge_model = combine_nns(model_a, model_b, x_test_a, x_test_b)
 
 x_train_c = x_train_c.astype('float64') / x_train_c.max()
 
@@ -548,7 +598,7 @@ x_train_c = x_train_c.astype('float64') / x_train_c.max()
 # print(r)
 loss, accuracy = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
 print(accuracy)
-draw_result(merge_model, x_train_c, y_train_c, ['red', 'orange'], ['Main', 'noise'], "merged")
+draw_result(merge_model, x_train_c, y_train_c, None, ['red', 'orange'], ['Main', 'noise'], "merged")
 
 
 def plot_model_my(model, name):
@@ -581,6 +631,6 @@ new_model = nn.compile_model(nn.build_model(3))  # Create a new model with the s
 plot_model_my(new_model, 'merge_model')
 exit(0)
 
-train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Main', 'noise'], "retrained", False)
+train_model(new_model, x_train_c, y_train_c.copy(), None, ['red', 'orange'], ['Main', 'noise'], "retrained", True)
 
 # train_model(merge_model, x_train_c, y_train.copy(), ['red', 'orange'], ['Major 2', 'Minor 2'])
