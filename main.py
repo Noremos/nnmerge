@@ -33,6 +33,8 @@ from sklearn.model_selection import train_test_split
 import modopt
 
 
+OMIT_LINES = True
+
 def gen_inner_part(n_points, x_range, y_range):
     xs = []
     ys = []
@@ -385,9 +387,10 @@ def draw_result(model, x_train, y_train, x_test, colors, names, name):
     weights, biases = hidden_layer.get_weights()
 
     mask = None
-    if not x_test is None:
-        mask = modopt.get_neurons_mask(weights, biases, x_test)
-        weights, biases = modopt.mask_weights(weights, biases, mask)
+    if OMIT_LINES:
+        if not x_test is None:
+            mask = modopt.get_neurons_mask(weights, biases, x_test)
+            weights, biases = modopt.mask_weights(weights, biases, mask)
 
     # print("Hidden layer weights:\n", weights)
     # print("Hidden layer biases:\n", biases)
@@ -505,8 +508,12 @@ def combine_nns(model1 : keras.models.Model, model2 : keras.models.Model, x_test
 
         return np.array(new_weights)
 
-    w1, b1 = modopt.mask_weights(w1s, b1s, mask1)
-    w2, b2 = modopt.mask_weights(w2s, b2s, mask2)
+    if OMIT_LINES:
+        w1, b1 = modopt.mask_weights(w1s, b1s, mask1)
+        w2, b2 = modopt.mask_weights(w2s, b2s, mask2)
+    else:
+        w1, b1 = w1s, b1s
+        w2, b2 = w2s, b2s
 
     combined_weights = np.concatenate([w1, w2], axis=1)
     combined_biases = np.concatenate([b1, b2], axis=0)
@@ -520,8 +527,12 @@ def combine_nns(model1 : keras.models.Model, model2 : keras.models.Model, x_test
     w1s, b1 = model1.layers[1].get_weights()
     w2s, b2  = model2.layers[1].get_weights()
 
-    w1 = mask_weights_out_layer(w1s, mask1)
-    w2 = mask_weights_out_layer(w2s, mask2)
+    if OMIT_LINES:
+        w1 = mask_weights_out_layer(w1s, mask1)
+        w2 = mask_weights_out_layer(w2s, mask2)
+    else:
+        w1 = w1s
+        w2 = w2s
 
     combined_weights = np.concatenate([w1, w2], axis=0)
     combined_biases = (b1 + b2) * 2
