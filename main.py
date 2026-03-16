@@ -487,14 +487,14 @@ def train_model(model, x_train : np.ndarray, y_train : np.ndarray, x_test, color
     draw_result(model, x_train, y_train, x_test, colors, names, name)
 
 
-def combine_nns(model1 : keras.models.Model, model2 : keras.models.Model, x_test1 : np.ndarray, x_test2 : np.ndarray):
+def combine_nns(model1 : keras.models.Model, model2 : keras.models.Model, x_test : np.ndarray):
 
     # Concatenate weights and biases separately
     w1s, b1s = model1.get_layer('Hidden').get_weights()
     w2s, b2s = model2.get_layer('Hidden').get_weights()
 
-    mask1 = modopt.get_neurons_mask(w1s, b1s, x_test1)
-    mask2 = modopt.get_neurons_mask(w2s, b2s, x_test2)
+    mask1 = modopt.get_neurons_mask(w1s, b1s, x_test)
+    mask2 = modopt.get_neurons_mask(w2s, b2s, x_test)
 
     def mask_weights_out_layer(weights, mask):
         new_weights = []
@@ -581,17 +581,18 @@ x_test_a, y_test_a = get_test_points(x_train_a, y_train_a)
 x_test_b, y_test_b = get_test_points(x_train_b, y_train_b)
 
 x_test_a = x_test_a.astype('float64') / x_train_a.max()
-x_test_b = x_test_a.astype('float64') / x_train_b.max()
+x_test_b = x_test_b.astype('float64') / x_train_b.max()
 
 
 
 train_model(model_a, x_train_a, y_train_a.copy(), x_test_a,  ['blue', 'red'], ['Triangles', 'noise'], "triangles", False)
 train_model(model_b, x_train_b, y_train_b.copy(), x_test_b, ['green', 'orange'], ['Rectangle', 'noise'], "rectangle", False)
 
-
-merge_model = combine_nns(model_a, model_b, x_test_a, x_test_b)
-
 x_train_c = x_train_c.astype('float64') / x_train_c.max()
+x_test_c, y_test_c = get_test_points(x_train_c, y_train_c)
+
+merge_model = combine_nns(model_a, model_b, x_test_c)
+
 
 
 # r = merge_model.fit(x_train_c, y_train_c.copy(), batch_size=batch_size, epochs=100)

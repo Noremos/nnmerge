@@ -4,7 +4,7 @@ import numpy as np
 def detect_ordination(weights, b, p) -> int:
     # Line: w0*x0 + w1*x1 + b = 0  =>  x1 = -(w0*x0 + b)/w1
     # If p[1] > -(weights[0]*p[0] + b)/weights[1], return 1, else return 0
-    if p[1] > -(weights[0]*p[0] + b)/weights[1]:
+    if p[1] * weights[1] > -(weights[0]*p[0] + b):
         return 1
     else:
         return 0
