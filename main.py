@@ -33,7 +33,8 @@ from sklearn.model_selection import train_test_split
 import modopt
 
 
-OMIT_LINES = True
+OMIT_LINES = False
+DRAW_TEST = False
 
 def gen_inner_part(n_points, x_range, y_range):
     xs = []
@@ -435,6 +436,9 @@ def draw_result(model, x_train, y_train, x_test, colors, names, name):
     plt.scatter(x_major[:, 0], x_major[:, 1], color=colors[0], label=names[0], s=10)
     plt.scatter(x_minor[:, 0], x_minor[:, 1], color=colors[1], label=names[1], s=10)
 
+    if DRAW_TEST and x_test is not None:
+        plt.scatter(x_test[:, 0], x_test[:, 1], color='Black', marker='x', label='Test')
+
     # # Color test points by their class in y_test
     # for cls, color, label in zip([1, 0], ['green', 'orange'], ['Test Major', 'Test Minor']):
     #     idx = (y_test == cls)
@@ -458,7 +462,7 @@ def train_model(model, x_train : np.ndarray, y_train : np.ndarray, x_test, color
     ################
     maxv =  x_train.max()
     x_train = x_train.astype('float64') / maxv
-    # x_test = x_test.astype('float64') / maxv
+    # x_test2 = x_test.astype('float64') / maxv
 
     mm = min(x_train.min(), mm)
     mx = max(x_train.max(), mx)
@@ -575,21 +579,12 @@ model_a = nn.compile_model(nn.build_model(6))
 model_b = nn.compile_model(nn.build_model(4))
 
 
-def get_test_points(x, y):
-    out_x = []
-    out_y = []
-    for i in range(0, y.shape[0], 5):
-        out_x.append(x[i])
-        out_y.append(y[i])
-
-    return np.array(out_x), np.array(out_y)
-
 # x_train_a, x_test_a, y_train_a, y_test_a = train_test_split(x_train_a, y_train_a, test_size=0.2, random_state=42)
 # x_train_b, x_test_b, y_train_b, y_test_b = train_test_split(x_train_b, y_train_b, test_size=0.2, random_state=42)
 
 
-x_test_a, y_test_a = get_test_points(x_train_a, y_train_a)
-x_test_b, y_test_b = get_test_points(x_train_b, y_train_b)
+x_test_a, y_test_a = modopt.get_test_points(x_train_a, y_train_a)
+x_test_b, y_test_b = modopt.get_test_points(x_train_b, y_train_b)
 
 x_test_a = x_test_a.astype('float64') / x_train_a.max()
 x_test_b = x_test_b.astype('float64') / x_train_b.max()
@@ -600,7 +595,7 @@ train_model(model_a, x_train_a, y_train_a.copy(), x_test_a,  ['blue', 'red'], ['
 train_model(model_b, x_train_b, y_train_b.copy(), x_test_b, ['green', 'orange'], ['Rectangle', 'noise'], "rectangle", False)
 
 x_train_c = x_train_c.astype('float64') / x_train_c.max()
-x_test_c, y_test_c = get_test_points(x_train_c, y_train_c)
+x_test_c, y_test_c = modopt.get_test_points(x_train_c, y_train_c)
 
 merge_model = combine_nns(model_a, model_b, x_test_c)
 
@@ -610,7 +605,7 @@ merge_model = combine_nns(model_a, model_b, x_test_c)
 # print(r)
 loss, accuracy = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
 print(accuracy)
-draw_result(merge_model, x_train_c, y_train_c, None, ['red', 'orange'], ['Main', 'noise'], "merged")
+draw_result(merge_model, x_train_c, y_train_c, x_test_c, ['red', 'orange'], ['Main', 'noise'], "merged")
 
 
 def plot_model_my(model, name):
