@@ -1,0 +1,5 @@
+.venv
+/fig
+/ws
+.DS_Store
+__pycache__
