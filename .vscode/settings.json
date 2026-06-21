@@ -19,5 +19,6 @@
 		"execution": "cpp",
 		"variant": "cpp",
 		"algorithm": "cpp"
-	}
+	},
+	"python-envs.defaultEnvManager": "ms-python.python:venv"
 }

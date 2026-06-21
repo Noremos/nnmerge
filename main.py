@@ -6,6 +6,7 @@ import os
 #     # Visualize the decision boundary as lines
 import matplotlib.pyplot as plt
 
+import torch
 
 
 
@@ -28,7 +29,30 @@ import numpy as np
 #     X, y, test_size=0.3, random_state=42
 # )
 
+
+
 import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import precision_score, recall_score, f1_score, confusion_matrix
+import modopt
+
+
+DRAW_TEST = False
+
+def print_metrics(model, x: np.ndarray, y: np.ndarray, name: str = "Data"):
+    loss, accuracy = model.evaluate(x, y, verbose=0)
+    y_pred_prob = model.predict(x, verbose=0)
+    if y_pred_prob.ndim > 1 and y_pred_prob.shape[1] > 1:
+        y_pred = np.argmax(y_pred_prob, axis=1)
+    else:
+        y_pred = (y_pred_prob.ravel() > 0.5).astype(int)
+
+    precision = precision_score(y, y_pred, zero_division=0)
+    recall = recall_score(y, y_pred, zero_division=0)
+    f1 = f1_score(y, y_pred, zero_division=0)
+
+    print(f"{name}: loss={loss:.4f}, accuracy={accuracy:.4f}, precision={precision:.4f}, recall={recall:.4f}, f1={f1:.4f}")
+    return loss, accuracy
 
 
 def gen_inner_part(n_points, x_range, y_range):
@@ -377,123 +401,49 @@ def create_triangle_dataset(n_points, width, height, gap_size):
 
     return (all_points, triangle_labels), (all_points, rect_labels), (all_points, collision_labels)
 
-def draw_result(model, x_train, y_train, colors, names, name):
-    # Extract weights and biases from the first (hidden) layer
-    hidden_layer = model.get_layer('Hidden')
-    weights, biases = hidden_layer.get_weights()
-    # print("Hidden layer weights:\n", weights)
-    # print("Hidden layer biases:\n", biases)
-
-    # Only works for Dense layers with 2D input and 1 output
-    draw_normals = True
-    if isinstance(hidden_layer, keras.layers.Dense) and weights.shape[0] == 2:
-
-        # x linspace
-        x_vals = np.linspace(mm, mx, 30)
-        for i in range(weights.shape[1]):
-            w = weights[:, i]
-            b = biases[i]
-            # Line: w0*x0 + w1*x1 + b = 0  =>  x1 = -(w0*x0 + b)/w1
-            if w[1] != 0:
-                # y linspace
-                y_vals = -(w[0] * x_vals + b) / w[1]
-                line, = plt.plot(x_vals, y_vals, label=f'Neuron {i} boundary', linestyle='--')
-                color = line.get_color()
-
-                if not draw_normals:
-                    continue
-
-                idx_mid = len(x_vals) // 2
-                x_mid = x_vals[idx_mid]
-                y_mid = y_vals[idx_mid]
-                
-                norm_length = np.sqrt(w[0]**2 + w[1]**2)
-                if norm_length > 0:
-                    scale = 0.5
-                    dx = w[0] / norm_length * scale
-                    dy = w[1] / norm_length * scale
-                    
-                    plt.arrow(x_mid, y_mid, dx, dy, 
-                            head_width=0.05, head_length=0.1, 
-                            fc=color, ec=color, alpha=0.7)
-
-    # Separate points by class for coloring
-    x_major = x_train[y_train == 1]
-    x_minor = x_train[y_train == 0]
-
-    plt.scatter(x_major[:, 0], x_major[:, 1], color=colors[0], label=names[0], s=10)
-    plt.scatter(x_minor[:, 0], x_minor[:, 1], color=colors[1], label=names[1], s=10)
-
-    # # Color test points by their class in y_test
-    # for cls, color, label in zip([1, 0], ['green', 'orange'], ['Test Major', 'Test Minor']):
-    #     idx = (y_test == cls)
-    #     plt.scatter(x_test[idx, 0], x_test[idx, 1], color=color, label=label, marker='x')
-    # plt.grid()
-    plt.xlim(mm- 0.5, mx+ 0.5)
-    plt.ylim(mm - 0.5, mx + 0.5)
-
-    plt.xlabel('X')
-    plt.ylabel('Y')
-    plt.title('Training Data Points')
-    plt.legend()
-    plt.savefig(f"fig/{name}.svg", dpi=300)
-    plt.savefig(f"fig/{name}.png", dpi=300)
-    plt.show()
-
-
-def train_model(model, x_train : np.ndarray, y_train : np.ndarray, colors, names, name, again = True):
-
-    global mm, mx
-    ################
-    maxv =  x_train.max()
-    x_train = x_train.astype('float64') / maxv
-    # x_test = x_test.astype('float64') / maxv
-
-    mm = min(x_train.min(), mm)
-    mx = max(x_train.max(), mx)
-
-    indices = np.array(range(x_train.shape[0]))
-    np.random.shuffle(indices)
-    x_train = x_train[indices]
-    y_train = y_train[indices]
-
-    save_name = f'{name}.weights.h5'
-
-
-    if os.path.exists(save_name) and not again:
-        # model.build()
-        keras.saving.load_weights(model, save_name)
-        loss, accuracy = model.evaluate(x_train, y_train.copy(), verbose=1)
-        print(accuracy)
-        # return
-    else:
-        model.fit(x_train, y_train, batch_size=batch_size, epochs=epochs, verbose=1)
-
-        # score = model.evaluate(x_test, y_test, verbose=0)
-        # print("Test accuracy:", score)
-        # print("Test accuracy:", score[1])
-
-        model.save_weights(filepath=save_name, overwrite=True)
-
-
-    draw_result(model, x_train, y_train, colors, names, name)
-
-
-def combine_nns(model1, model2):
-    combined_model = nn.build_model(10)  # Create a new model with the same input shape as
+def combine_nns(model1 : keras.models.Model, model2 : keras.models.Model, x_test : np.ndarray, input_n=2, omit_lines=True):
 
     # Concatenate weights and biases separately
-    w1, b1 = model1.get_layer('Hidden').get_weights()
-    w2, b2 = model2.get_layer('Hidden').get_weights()
+    w1s, b1s = model1.get_layer('Hidden').get_weights()
+    w2s, b2s = model2.get_layer('Hidden').get_weights()
+
+    mask1 = modopt.get_neurons_mask(w1s, b1s, x_test)
+    mask2 = modopt.get_neurons_mask(w2s, b2s, x_test)
+
+    def mask_weights_out_layer(weights, mask):
+        new_weights = []
+        new_biases = []
+        for i in range(weights.shape[0]):
+            if mask[i] == 1:
+                new_weights.append(weights[i])
+
+        return np.array(new_weights)
+
+    if omit_lines:
+        w1, b1 = modopt.mask_weights(w1s, b1s, mask1)
+        w2, b2 = modopt.mask_weights(w2s, b2s, mask2)
+    else:
+        w1, b1 = w1s, b1s
+        w2, b2 = w2s, b2s
 
     combined_weights = np.concatenate([w1, w2], axis=1)
     combined_biases = np.concatenate([b1, b2], axis=0)
 
+    hidden_size = combined_biases.shape[0]
+
+    combined_model = nn.build_model(hidden_size, input_n=input_n)  # Create a new model with the same input shape as
     combined_model.get_layer('Hidden').set_weights((combined_weights, combined_biases))
 
     # Concatenate weights and biases separately
-    w1, b1 = model1.layers[1].get_weights()
-    w2, b2 = model2.layers[1].get_weights()
+    w1s, b1 = model1.layers[1].get_weights()
+    w2s, b2  = model2.layers[1].get_weights()
+
+    if omit_lines:
+        w1 = mask_weights_out_layer(w1s, mask1)
+        w2 = mask_weights_out_layer(w2s, mask2)
+    else:
+        w1 = w1s
+        w2 = w2s
 
     combined_weights = np.concatenate([w1, w2], axis=0)
     combined_biases = (b1 + b2) * 2
@@ -504,83 +454,598 @@ def combine_nns(model1, model2):
     return nn.compile_model(combined_model)
 
 
-x_train = []
-y_train = []
+def load_titanic_dataset():
+    # load /Users/sam/Edu/papers/nnmerge/ds/Titanic-Dataset.csv
+    # age and Pclass as features
+    import pandas as pd
+    df = pd.read_csv('/Users/sam/Edu/papers/nnmerge/ds/Titanic-Dataset.csv')
+    df = df.dropna(subset=['Age', 'Pclass', 'Survived', 'Sex'])
+    x_a = df[['Age', 'Fare']].values
+    # normalize features (standard score)
+    from sklearn.preprocessing import StandardScaler
+    scaler = StandardScaler()
+    x_a = scaler.fit_transform(x_a)
+    y_a = df['Survived'].values
+    y_b = (df['Sex'] == 'female').astype(int).values
+    y_c = ((df['Sex'] == 'female') & (df['Survived'] == 1)).astype(int).values
+    return (x_a, y_a), (x_a, y_b), (x_a, y_c)
+
+def load_earthquake_dataset():
+    # load /Users/sam/Edu/papers/nnmerge/ds/Titanic-Dataset.csv
+    # age and Pclass as features
+    import pandas as pd
+    df = pd.read_csv('/Users/sam/Edu/papers/nnmerge/ds/Earthquake.csv')
+    df = df.dropna(subset=['Latitude', 'Longitude', 'Depth', 'Magnitude', 'Date'])
+    x_a = df[['Latitude', 'Longitude']].values
+    # normalize features (standard score)
+    from sklearn.preprocessing import StandardScaler
+    scaler = StandardScaler()
+    x_a = scaler.fit_transform(x_a)
+
+    y_a = (df['Depth'].values > 50).astype(int)
+    y_b = (df['Magnitude'] > 6).astype(int)
+    y_c = ((df['Depth'] > 50) & (df['Magnitude'] > 6)).astype(int)
+    return (x_a, y_a), (x_a, y_b), (x_a, y_c)
 
 
-# (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_gap_dataset(1000, 10000, 10000, 700)
-(x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_triangle_dataset(1000, 10000, 10000, 700)
+def load_activity_dataset():
+    # load /Users/sam/Edu/papers/nnmerge/ds/Titanic-Dataset.csv
+    # age and Pclass as features
+    import pandas as pd
+    df = pd.read_csv('/Users/sam/Edu/papers/nnmerge/ds/geophone-sensor-data.csv')
+    df = df.dropna(subset=['mean', 'skewness', 'std_dev', 'energy', 'activity'])
+    x_a = df[['std_dev', 'energy']].values
+    # normalize features (standard score)
+    from sklearn.preprocessing import StandardScaler
+    scaler = StandardScaler()
+    x_a = scaler.fit_transform(x_a)
 
-# x_test = np.array([(32,43),(1,54), (-45, 2), (33, 2), (10,43),
-#                    (56,70), (43,86), (57, 51), (50,61), (56, 88)])
-
-# y_test = np.array([0, 0, 0, 0, 0,
-#                     1, 1, 1, 1, 1])
-
-num_classes = 10
-input_shape = (2, 1)
-
-
-batch_size = 128
-epochs = 300
-
-
-save_name = 'w1.weights.h5'
-
-mm = 1
-mx = 0
+    y_a = (df['activity'].values == 'walking').astype(int)
+    y_b = (df['activity'].values == 'running').astype(int)
+    y_c = (df['activity'].values == 'waiting').astype(int)
+    return (x_a, y_a), (x_a, y_b), (x_a, y_c)
 
 
-model_a = nn.compile_model(nn.build_model(6))
-model_b = nn.compile_model(nn.build_model(4))
+def load_earthquake2_dataset():
+    # load /Users/sam/Edu/papers/nnmerge/ds/Titanic-Dataset.csv
+    # age and Pclass as features
+    import pandas as pd
+    df = pd.read_csv('ds/query.csv')
+    df = df.dropna(subset=['latitude','longitude','depth','mag','magType','nst','gap','dmin','rms','net','type','horizontalError','depthError','magError','magNst'])
+    # Привести magnitudes к единому знаменателю (приближённо к Mw) на основании magType
+    def convert_to_mw(row):
+        m = row['mag']
+        t = str(row['magType']).strip().lower()
+        # Простые аппроксимации переводов в Mw (приближённо)
+        if t in ('mw', 'mww'):
+            return m
+        if t in ('ml', 'local'):
+            return 0.67 * m + 0.76
+        if t in ('mb', 'body'):
+            return 0.85 * m + 0.2
+        if t in ('ms', 'surface'):
+            return 0.9 * m + 0.1
+        # иначе оставить без изменений
+        return m
 
-train_model(model_a, x_train_a, y_train_a.copy(), ['blue', 'red'], ['Triangles', 'noise'], "triangles", False)
-train_model(model_b, x_train_b, y_train_b.copy(), ['green', 'orange'], ['Rectangle', 'noise'], "rectangle", False)
+    df['mag_mw'] = df.apply(convert_to_mw, axis=1)
+    x_a = df[['depth', 'mag_mw']].values
+    # normalize features (standard score)
+    from sklearn.preprocessing import StandardScaler
+    scaler = StandardScaler()
+    x_a = scaler.fit_transform(x_a)
+
+    y_a = (df['rms'].values > 0.2).astype(int)
+    y_b = (df['gap'].values < 200).astype(int)
+    y_c = (df['rms'].values > 0.2) | (df['gap'].values < 200).astype(int)
+    return (x_a, y_a), (x_a, y_b), (x_a, y_c)
+# 1) Источник датасета - ANSS Comprehensive Earthquake Catalog (ComCat) через веб-интерфейс https://earthquake.usgs.gov/earthquakes/search/
+# 2) Описание датасета - ComCat содержит унифицированный реестр землетрясений, зарегистрированных сетью сеизмологических станций США и международными партнёрами.
+#    Каталог включает параметры события: дату и время, координаты эпицентра, глубину, магнитуду, тип магнитуды, качество измерения, а также дополнительные метрики точности и покрытия.
+#    Эти данные используются для анализа сейсмической активности и оценки качества детекции.
+# 3) Структура данных - в CSV-файле 22 колонки, среди которых latitude, longitude, depth, mag, magType, nst, gap, dmin, rms, net, type, horizontalError, depthError, magError, magNst.
+# 4) Размер датасета в текущем варианте - примерно 1796 строк после очистки по ключевым столбцам.
+# 5) Выбранные задачи:
+#    a) y_a: классификация событий с высоким значением RMS (> 0.2) как индикатор плохой согласованности записи и низкого качества измерения;
+#    b) y_b: классификация событий с большим азимутальным разрывом между станциями (gap < 200 считается приемлемым, поэтому для класса 1 взяты события с gap < 200);
+#    c) y_c: объединённая задача И (AND), где событие положительное, если выполнено хотя бы одно из условий качества: RMS > 0.2 или gap < 200.
+# 6) Выбранные признаки - глубина (depth) и магнитуда (mag). Обоснование: эти параметры определяют энергию и геометрическое расположение события,
+#    при этом они напрямую связаны с качеством измерения и вероятностью наличия большого разрыва между станциями.
+# 7) Обоснование параметров:
+#    - depth: глубина влияет на распространение сейсмических волн и точность определения события;
+#    - mag: магнитуда связана с силой землетрясения и может коррелировать с качеством записей, RMS и параметром gap;
+#    - rms: метрика согласованности сигналов на станции, используется как индикатор надёжности измерения;
+#    - gap: азимутальный разрыв между станциями, повышенный gap означает худшее покрытие и большую неопределённость.
+# 8) Цель интеграции - построить модель, которая учитывает оба аспекта качества: точность измерения (RMS) и геометрическое покрытие станций (gap), чтобы выявлять события со сложными характеристиками.
+# 9) Оценка точности моделей в эксперименте даёт около 0.97 на выбранном наборе данных, что демонстрирует высокую разделяющую способность выбранных признаков и бинарных целевых меток.
+
+
+def random_sample(arr, size: int = 1) -> np.array:
+    # index = np.random.choice(arr.shape[0], size, replace=False)
+    return arr.sample(n=size, replace=False)
+
+def laod_iris(sync: bool= False):
+    import numpy as np
+    import pandas as pd
+    from sklearn import datasets
+    from pandas import DataFrame
+    import matplotlib.pyplot as plt
+    from sklearn.model_selection import train_test_split
+    from ctgan import CTGAN
+    iris = datasets.load_iris()
+
+
+    if sync:
+        iris_df = pd.DataFrame(data=iris.data, columns=iris.feature_names)
+        iris_df['species'] = iris.target_names[iris.target]
+
+        # Выбор данных для каждого типа ириса
+        setosa = iris_df[iris_df['species'] == 'setosa']
+        versicolor = iris_df[iris_df['species'] == 'versicolor']
+        virginica = iris_df[iris_df['species'] == 'virginica']
+        torch.manual_seed(77) # 47 57 77
+        np.random.seed(77)
+        #Создание модели нейросети
+        ctgan = CTGAN(
+            epochs=50, # Эпохи обучения, тут главное не переобучить нейросеть
+        )
+        ColSamples = 500
+        nsize = 150
+        # Обучение модели на основе данных о setosa. Не забудем что должны убрать последнюю
+        #колонку, т.к. в ней содержится просто название цветка.
+        ctgan.fit(setosa.iloc[:,:-1])
+        # Генерация синтетических данных
+        setosa = random_sample(ctgan.sample(ColSamples), nsize)
+        # setosa['petal length (cm)'] -= 1
+
+        # Генерация синтетических данных
+        ctgan.fit(versicolor.iloc[:,:-1])
+        versicolor = random_sample(ctgan.sample(ColSamples), nsize)
+        # versicolor['petal length (cm)'] -= 1
+
+        # Генерация синтетических данных
+        ctgan.fit(virginica.iloc[:,:-1])
+        virginica = random_sample(ctgan.sample(ColSamples), nsize)
+        virginica['petal length (cm)'] += 1
+
+        iris.data = np.concatenate((setosa, versicolor, virginica))
+
+        ColSamples = nsize
+    else:
+        ColSamples = 50
+
+
+    # Создание массива с ColSamples нулями
+    zeros = np.zeros(ColSamples, dtype=int)
+
+    # Создание массива с ColSamples единицами
+    ones = np.ones(ColSamples, dtype=int)
+
+    # Создание массива с ColSamples двойками
+    twos = np.full(ColSamples, 2, dtype=int)
+
+    # Объединение массивов в один
+    new_data = np.concatenate((zeros, ones, twos))
+    # Объединение существующего датасета с новыми данными
+    iris.target = new_data
+    # На всякий случай отсортируем
+    iris.target = np.sort(iris.target)
+
+
+    iris_frame = DataFrame(iris.data)
+    # Делаем имена колонок такие же, как имена переменных:
+    iris_frame.columns = iris.feature_names
+    # Добавляем столбец с целевой переменной:
+    iris_frame['target'] = iris.target
+    # Для наглядности добавляем столбец с сортами:
+    iris_frame['name'] = iris_frame.target.apply(lambda x: iris.target_names[x])
+    # Смотрим, что получилось:
+    print(iris_frame)
+
+    data = iris_frame[['petal length (cm)', 'petal width (cm)']]
+    ab_mask = iris_frame['target'].isin([0, 1])
+    bc_mask = iris_frame['target'].isin([1, 2])
+    a_mask = iris_frame['target'] == 0
+    b_mask = iris_frame['target'] == 1
+    c_mask = iris_frame['target'] == 2
+
+
+    # test_data = iris_frame[['petal length (cm)', 'petal width (cm)']]
+    # test_labels = iris_frame[['target']]
+
+    # ab_data = iris_frame.loc[data, ['petal length (cm)', 'petal width (cm)']].to_numpy()
+    # ab_labels = iris_frame.loc[ab_mask, ['target']].to_numpy().flatten()
+
+    # bc_data = iris_frame.loc[data, ['petal length (cm)', 'petal width (cm)']].to_numpy()
+    # bc_labels = iris_frame.loc[bc_mask, ['target']].to_numpy().flatten()
+
+    # b_data = iris_frame.loc[data, ['petal length (cm)', 'petal width (cm)']].to_numpy()
+    # b_labels = iris_frame.loc[b_mask, ['target']].to_numpy().flatten()
+
+    data = data.to_numpy()
+    ab_labels = ab_mask.to_numpy().astype(int)
+    bc_labels = bc_mask.to_numpy().astype(int)
+    b_labels  = b_mask.to_numpy().astype(int)
+
+
+    return (data, ab_labels), (data, bc_labels), (data, b_labels)
+
+class ClassType:
+    name : str = None
+    again : bool = False
+    names : list = None
+    epochs : int = 50
+    mm : float = 1
+    mx : float = 0
+    batch_size : int = 32
+
+    draw_result_plot : bool = True
+    neuron_count : int = 5
+    neuron_names : list = None
+    neuron_colors : list = None
+
+    x_desc = "X"
+    y_desc = "Y"
+
+    def train_model(self, model, x_train : np.ndarray, y_train : np.ndarray, x_test, colors, omit_lines):
+        ################
+        maxv =  x_train.max()
+        x_train = x_train.astype('float64') / maxv
+        # x_test2 = x_test.astype('float64') / maxv
+
+        indices = np.array(range(x_train.shape[0]))
+        np.random.shuffle(indices)
+        x_train = x_train[indices]
+        y_train = y_train[indices]
+
+        save_name = f'ws/{self.name}.weights.h5'
+
+        if os.path.exists(save_name) and not self.again:
+            keras.saving.load_weights(model, save_name)
+            print_metrics(model, x_train, y_train.copy(), name=f"{self.name} train")
+        else:
+            model.fit(x_train, y_train, batch_size=self.batch_size, epochs=self.epochs, verbose=1)
+            model.save_weights(filepath=save_name, overwrite=True)
+            print_metrics(model, x_train, y_train.copy(), name=f"{self.name} train")
+
+        self.draw_result(model, x_train, y_train, x_test, colors, omit_lines)
+
+    def draw_result(self, model, x_train, y_train, x_test, colors, omit_lines):
+        if not self.draw_result_plot:
+            return
+        # Extract weights and biases from the first (hidden) layer
+        hidden_layer = model.get_layer('Hidden')
+        weights, biases = hidden_layer.get_weights()
+
+        mask = None
+        if omit_lines:
+            if not x_test is None:
+                mask = modopt.get_neurons_mask(weights, biases, x_test)
+                weights, biases = modopt.mask_weights(weights, biases, mask)
+
+        # print("Hidden layer weights:\n", weights)
+        # print("Hidden layer biases:\n", biases)
+
+        # Only works for Dense layers with 2D input and 1 output
+        draw_normals = True
+        if isinstance(hidden_layer, keras.layers.Dense) and weights.shape[0] == 2:
+
+            # x linspace
+            x_vals = np.linspace(self.mm, self.mx, 30)
+            for i in range(weights.shape[1]):
+                w = weights[:, i]
+                b = biases[i]
+                # Line: w0*x0 + w1*x1 + b = 0  =>  x1 = -(w0*x0 + b)/w1
+                if w[1] != 0:
+                    # y linspace
+                    y_vals = -(w[0] * x_vals + b) / w[1]
+                    name = self.neuron_names[i] if self.neuron_names and i < len(self.neuron_names) else str(i)
+                    color = self.neuron_colors[i] if self.neuron_colors and i < len(self.neuron_colors) else None
+                    line, = plt.plot(x_vals, y_vals, label=f'Границы нейрона {name}', linestyle='--', color = color)
+                    color = line.get_color()
+
+                    if not draw_normals:
+                        continue
+
+                    idx_mid = len(x_vals) // 2
+                    x_mid = x_vals[idx_mid]
+                    y_mid = y_vals[idx_mid]
+
+                    norm_length = np.sqrt(w[0]**2 + w[1]**2)
+                    if norm_length > 0:
+                        scale = 0.5
+                        dx = w[0] / norm_length * scale
+                        dy = w[1] / norm_length * scale
+
+                        plt.arrow(x_mid, y_mid, dx, dy,
+                                head_width=0.05, head_length=0.1,
+                                fc=color, ec=color, alpha=0.7)
+
+        # Separate points by class for coloring
+        x_major = x_train[y_train == 1]
+        x_minor = x_train[y_train == 0]
+
+        plt.scatter(x_major[:, 0], x_major[:, 1], color=colors[0], label=self.names[0], s=10)
+        plt.scatter(x_minor[:, 0], x_minor[:, 1], color=colors[1], label=self.names[1], s=10)
+
+        if DRAW_TEST and x_test is not None:
+            plt.scatter(x_test[:, 0], x_test[:, 1], color='Black', marker='x', label='Test')
+
+        # # Color test points by their class in y_test
+        # for cls, color, label in zip([1, 0], ['green', 'orange'], ['Test Major', 'Test Minor']):
+        #     idx = (y_test == cls)
+        #     plt.scatter(x_test[idx, 0], x_test[idx, 1], color=color, label=label, marker='x')
+        # plt.grid()
+        mm = min(x_train.min(), self.mm)
+        mx = max(x_train.max(), self.mx)
+        plt.xlim(mm - 0.5, mx + 0.5)
+        plt.ylim(mm - 0.5, mx + 0.5)
+
+        plt.xlabel(self.x_desc)
+        plt.ylabel(self.y_desc)
+        plt.title('Визуализация границ нейронов и данных')
+        plt.legend()
+        plt.savefig(f"fig/{self.name}.svg", dpi=300)
+        plt.savefig(f"fig/{self.name}.png", dpi=300)
+        plt.show()
+
+
+class NNMergeExperiment:
+    a : ClassType = ClassType()
+    b : ClassType = ClassType()
+    merge : ClassType = ClassType()
+
+    x_desc = "X"
+    y_desc = "Y"
+
+    omit_lines : bool = False
+
+    def process(self, x_train_a, y_train_a, x_train_b, y_train_b, x_train_c, y_train_c, input_n=2):
+
+        self.a.x_desc = self.x_desc
+        self.a.y_desc = self.y_desc
+        self.b.x_desc = self.x_desc
+        self.b.y_desc = self.y_desc
+        self.merge.x_desc = self.x_desc
+        self.merge.y_desc = self.y_desc
+        num_classes = 10
+        input_shape = (2, 1)
+
+        np.random.seed(0)
+        torch.manual_seed(0)
+
+        model_a = nn.compile_model(nn.build_model(self.a.neuron_count, input_n=input_n))
+        model_b = nn.compile_model(nn.build_model(self.b.neuron_count, input_n=input_n))
+
+        x_test_a, _ = modopt.get_test_points(x_train_a, y_train_a)
+        x_test_b, _ = modopt.get_test_points(x_train_b, y_train_b)
+
+        x_test_a = x_test_a.astype('float64') / x_train_a.max()
+        x_test_b = x_test_b.astype('float64') / x_train_b.max()
+
+        self.a.train_model(model_a, x_train_a, y_train_a.copy(), x_test_a,  ['blue', 'red'], self.omit_lines)
+        self.b.train_model(model_b, x_train_b, y_train_b.copy(), x_test_b, ['green', 'orange'], self.omit_lines)
+
+        x_train_c = x_train_c.astype('float64') / x_train_c.max()
+        x_test_c, y_test_c = modopt.get_test_points(x_train_c, y_train_c)
+
+        merge_model = combine_nns(model_a, model_b, x_test_c, input_n=input_n, omit_lines=self.omit_lines)
+
+        # r = merge_model.fit(x_train_c, y_train_c.copy(), batch_size=batch_size, epochs=100)
+        # print(r)
+        print_metrics(merge_model, x_train_c, y_train_c.copy())
+        self.merge.draw_result(merge_model, x_train_c, y_train_c, x_test_c, ['red', 'orange'], self.omit_lines)
+
+
+        def plot_model_my(model, name):
+            keras.utils.plot_model(
+                model,
+                to_file=f"{name}.png",
+                show_shapes=True,
+                show_dtype=True,
+                show_layer_names=True,
+                expand_nested=True,
+                show_layer_activations=True,
+                show_trainable=True,
+                dpi=300)
+
+            keras.utils.plot_model(
+                model_a,
+                to_file=f"{name}.svg",
+                show_shapes=True,
+                show_dtype=True,
+                show_layer_names=True,
+                expand_nested=True,
+                show_layer_activations=True,
+                show_trainable=True,
+                dpi=300)
+
+
+        plot_model_my(model_a, 'model_triangles')
+        plot_model_my(model_b, 'model_rectangle')
+        new_model = keras.Sequential([
+            keras.layers.Input(shape=(input_n,), name="Input"),
+            keras.layers.Dense(input_n * 4, activation='relu', name="Hidden"),
+            keras.layers.Dense(1, activation='sigmoid', name="Output"),
+        ])
+        new_model.compile(
+            optimizer='adam',
+            loss='mean_squared_error',
+            metrics=['accuracy']
+        )
+
+        tertrainedClass = self.merge
+        tertrainedClass.epochs = 300
+        tertrainedClass.name = tertrainedClass.name + " retrained"
+        tertrainedClass.neuron_colors = None
+        tertrainedClass.neuron_names = None
+        tertrainedClass.train_model(new_model, x_train_c, y_train_c.copy(), None, ['red', 'orange'], self.omit_lines)
+        plot_model_my(new_model, 'retrain_model')
+        #exit(0)
 
 
 
-merge_model = combine_nns(model_a, model_b)
+def test_iris():
+    x_train = []
+    y_train = []
+    np.random.seed(42)
+    # (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_gap_dataset(1000, 10000, 10000, 700)
+    # (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = create_triangle_dataset(1000, 10000, 10000, 700)
+    expr = NNMergeExperiment()
 
-x_train_c = x_train_c.astype('float64') / x_train_c.max()
+    colors = plt.get_cmap("tab10")
+
+    expr.a.name = 'setosa и versicolor'
+    expr.a.names = ['Ирис щетинистый и ирис разноцветный', 'ирис виргинский']
+    expr.a.neuron_names = ["a0"]
+    expr.a.neuron_colors = [colors(0)]
+    expr.a.neuron_count = 5
+
+    expr.b.name = 'versicolor и virginica'
+    expr.b.names = ['Ирис щетинистый', 'Ирис разноцветный и ирис виргинский']
+    expr.b.neuron_names = ["b0"]
+    expr.b.neuron_colors = [colors(1)]
+    expr.b.neuron_count = 1
+
+    expr.merge.name = 'versicolor'
+    expr.merge.names = ['Ирис разноцветный', 'Ирис щетинистый и ирис виргинский']
+    expr.merge.neuron_names = ["a0", "b0"]
+    expr.merge.neuron_colors = [colors(0), colors(1)]
+    expr.merge.neuron_count = None
+
+    expr.a.again = True
+    expr.b.again = True
+    expr.merge.again = True
+
+    expr.omit_lines = True
+    (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = laod_iris()
+    expr.process(x_train_a, y_train_a, x_train_b, y_train_b, x_train_c, y_train_c)
+    # train_model(merge_model, x_train_c, y_train.copy(), ['red', 'orange'], ['Major 2', 'Minor 2'])
 
 
-# r = merge_model.fit(x_train_c, y_train_c.copy(), batch_size=batch_size, epochs=100)
-# print(r)
-loss, accuracy = merge_model.evaluate(x_train_c, y_train_c.copy(), verbose=1)
-print(accuracy)
-draw_result(merge_model, x_train_c, y_train_c, ['red', 'orange'], ['Main', 'noise'], "merged")
+def test_iris_sync():
+    expr = NNMergeExperiment()
+
+    colors = plt.get_cmap("tab10")
+
+    expr.a.name = 'sync setosa и versicolor'
+    expr.a.names = ['Ирис щетинистый и ирис разноцветный', 'Ирис виргинский']
+    expr.a.neuron_names = ["a0"]
+    expr.a.neuron_colors = [colors(0)]
+    expr.b.neuron_count = 5
+
+    expr.b.name = 'sync versicolor и virginica'
+    expr.b.names = ['Ирис щетинистый', 'Ирис разноцветный и Ирис виргинский']
+    expr.b.neuron_names = ["b0"]
+    expr.b.neuron_colors = [colors(1)]
+    expr.b.neuron_count = 1
+
+    expr.merge.name = 'sync versicolor'
+    expr.merge.names = ['Ирис разноцветный', 'Ирис щетинистый и ирис виргинский']
+    expr.merge.neuron_names = ["a0", "b0"]
+    expr.merge.neuron_colors = [colors(0), colors(1)]
+
+    expr.a.again = True
+    expr.b.again = True
+    expr.merge.again = True
+
+    expr.x_desc = "длина лепестка (см)"
+    expr.y_desc = "ширина лепестка (см)"
+
+    expr.omit_lines = True
+    (x_train_a, y_train_a), (x_train_b, y_train_b), (x_train_c, y_train_c) = laod_iris(True)
+    expr.process(x_train_a, y_train_a, x_train_b, y_train_b, x_train_c, y_train_c)
+
+def test_tornado_sync():
+    import pandas as pd
+
+    path1 = '/Users/sam/Edu/papers/nnmerge/ds/tornados.csv'
+    path2 = 'ds/tornados.csv'
+    if os.path.exists(path1):
+        df = pd.read_csv(path1)
+    elif os.path.exists(path2):
+        df = pd.read_csv(path2)
+    else:
+        print('Tornado CSV not found, skipping test_tornado_sync')
+        return
+
+    # require columns: slat, slon, mag, inj
+    if not all(c in df.columns for c in ['len', 'wid', 'f1', 'mag', 'st', 'sn', 'mo', 'dy', 'fc', 'f1', 'f2', 'f3', 'mag', 'inj']):
+        print('Tornado CSV missing required columns (slat, slon, mag, inj)')
+        return
+
+    # Remove rows where fc is false / mag was not estimated
+    if 'fc' in df.columns:
+        fc_mask = pd.to_numeric(df['fc'], errors='coerce').fillna(0).astype(bool)
+        df = df[fc_mask]
+        if len(df) == 0:
+            print('Tornado CSV has no rows with fc=True, skipping test_tornado_sync')
+            return
+
+    cols = ['len', 'wid', 'mag', 'st', 'sn', 'mo', 'dy', 'f1', 'f2', 'f3', 'f4']
+    X = df[cols].copy()
+    # Convert fc (Was the mag column estimated?) to integer (handle NaN/boolean)
+
+    # Convert state postal abbreviation to integer codes
+    state_codes, _ = pd.factorize(X['st'].fillna('').astype(str))
+    X['st'] = state_codes
+    X = X.to_numpy()
+
+    # simple normalization
+    X = X.astype('float64')
+    X = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-9)
+
+    y_a = (df['fat'] > 0).astype(int).to_numpy()
+    y_b = (df['inj'] > 0).astype(int).to_numpy()
+    y_c = (y_a & y_b).astype(int)
+
+    def balance_binary_classes(X_data, y_data, random_state=42):
+        # return X_data, y_data
+        idx_pos = np.where(y_data == 1)[0]
+        idx_neg = np.where(y_data == 0)[0]
+        if len(idx_pos) == 0 or len(idx_neg) == 0:
+            return X_data, y_data
+        n = min(len(idx_pos), len(idx_neg))
+        rng = np.random.RandomState(random_state)
+        sel_pos = rng.choice(idx_pos, n, replace=False)
+        sel_neg = rng.choice(idx_neg, n, replace=False)
+        sel = np.concatenate([sel_pos, sel_neg])
+        rng.shuffle(sel)
+        return X_data[sel], y_data[sel]
+
+    X_a, y_a = balance_binary_classes(X, y_a, random_state=0)
+    X_b, y_b = balance_binary_classes(X, y_b, random_state=1)
+    X_c, y_c = balance_binary_classes(X, y_c, random_state=2)
+
+    expr = NNMergeExperiment()
+    colors = plt.get_cmap("tab10")
+
+    expr.a.name = 'tornado fat others'
+    expr.a.names = ['Fat', 'Not Fat']
+    expr.a.draw_result_plot = False
+    expr.a.neuron_count = 20
+
+    expr.b.name = 'tornado injuries vs other'
+    expr.b.names = ['Injuries', 'No injuries']
+    expr.b.draw_result_plot = False
+    expr.b.neuron_count = 50
+    # tornado injuries vs none train: loss=0.4832, accuracy=0.8309, precision=0.8169, recall=0.8529, f1=0.8345
+
+    expr.merge.name = 'tornado fat and injuries'
+    expr.merge.names = ['Fat & Inj', 'Other']
+    expr.merge.draw_result_plot = False
+    expr.merge.neuron_count = 20
+
+    expr.a.again = True
+    expr.b.again = True
+    expr.merge.again = True
+
+    expr.process(X_a, y_a, X_b, y_b, X_c, y_c, len(cols))
 
 
-def plot_model_my(model, name):
-    keras.utils.plot_model(
-        model,
-        to_file=f"{name}.png",
-        show_shapes=True,
-        show_dtype=True,
-        show_layer_names=True,
-        expand_nested=True,
-        show_layer_activations=True,
-        show_trainable=True,
-        dpi=300)
+import os
+os.makedirs("ws", exist_ok=True)
+os.makedirs("fig", exist_ok=True)
 
-    keras.utils.plot_model(
-        model_a,
-        to_file=f"{name}.svg",
-        show_shapes=True,
-        show_dtype=True,
-        show_layer_names=True,
-        expand_nested=True,
-        show_layer_activations=True,
-        show_trainable=True,
-        dpi=300)
-
-
-plot_model_my(model_a, 'model_triangles')
-plot_model_my(model_b, 'model_rectangle')
-new_model = nn.compile_model(nn.build_model(3))  # Create a new model with the same input shape as
-plot_model_my(new_model, 'merge_model')
-exit(0)
-
-train_model(new_model, x_train_c, y_train_c.copy(), ['red', 'orange'], ['Main', 'noise'], "retrained", False)
-
-# train_model(merge_model, x_train_c, y_train.copy(), ['red', 'orange'], ['Major 2', 'Minor 2'])
+test_tornado_sync()
+# test_iris_sync()

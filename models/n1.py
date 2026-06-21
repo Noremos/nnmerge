@@ -35,18 +35,18 @@ def sign(x):
     return tf.sign(tf.sign(x) + 0.1)
 
 
-def build_model(num, use_sign = False):
+def build_model(num, input_n = 2, use_sign = False):
     # Build the model
 
     if use_sign:
         model = keras.Sequential([
-            layers.Input(shape=(2,), name="Input"),   # 2 input features
+            layers.Input(shape=(input_n,), name="Input"),   # input input features
             layers.Dense(num, activation=sign, name="Hidden"),  # Hidden layer with 3 neurons
             layers.Dense(1, activation=tf.sign),  # Hidden layer with 3 neurons
         ])
     else:
         model = keras.Sequential([
-            layers.Input(shape=(2,), name="Input"),   # 2 input features
+            layers.Input(shape=(input_n,), name="Input"),   # input input features
             layers.Dense(num, activation=sigmoid, name="Hidden"),  # Hidden layer with 3 neurons
             layers.Dense(1, activation='sigmoid'),  # Hidden layer with 3 neurons
         ])
